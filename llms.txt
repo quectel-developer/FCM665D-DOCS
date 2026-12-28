@@ -1,0 +1,36 @@
+# 移远 FCM665D 双网开发板（UniRTOS）核心文档索引（AI 友好入口）
+
+> 适用硬件：移远 FCM665D 双网开发板（板载 FCM665D + EG800ZCN，原理图版本 V1.2）
+> 软件框架：UniRTOS
+
+## AI 编程与新手防踩坑 5 条硬规则（必读）
+1. **统一 SDK**：仅使用移远 FCM665D 与 UniRTOS SDK，切勿混用其他原厂 SDK 或硬编码非 FCM665D 引脚。
+2. **Windows 路径与编码**：工具链及工程路径必须为**纯英文、无空格**；`env_config.json` 必须保存为 **UTF-8（无 BOM）**，且 `build.module` 设为 `FCM665D`。
+3. **安全烧录**：使用官方 Quectel RTOS VS Code 插件按**默认分区**烧录，**严禁手动勾选全擦（Erase All）或从 `0x0` 覆盖 `all-app.bin`**（会破坏出厂 MAC 和射频校准分区）。
+4. **供电边界**：日常开发、烧录和串口调试直接用 Type-C USB 供电即可（Power 开关拨至 UART0 侧）；运行蜂窝 4G 或喇叭等高功耗功能须改接 DC 5V 电源。
+5. **双核 CLI 路由**：UART0 默认接入 CP 核，AP 核注册的自定义 CLI 命令需加 `ap_cmd ` 前缀执行；板载 `WIFI_LINK` 绿灯（V1.2 为 `GPIO51`）为高电平点亮（`QOSA_GPIO_LEVEL_HIGH`）、低电平熄灭。
+
+## V1.2 关键引脚与高频 API 硬约束（防幻觉速查）
+- **核心引脚（按 V1.2 原理图核对）**：`WIFI_LINK` 绿灯=`GPIO51`（高亮）；音频功放 `PA_EN`=`GPIO50`（高有效，AW8733）；硅麦=`MIC1`（ZTS6117），`MIC2` 接功放输出 RC 回采参考通路；USB-A 5V 开关=`GPIO18`（高有效）；4G 通信=`UART2`（`GPIO30`/`GPIO31`），4G 复位=`GPIO16`（高触发）；功耗测试=`P3`（1-2 短接正常，2-3 独立供电）；40-pin 排针含 QSPI0（`GPIO22~25`）、SPI0（`GPIO44~47`）、I2C0（`20/21`）、I2C1（`14/15`）、PWM0/1（`6/7`）、I2S1（`28/40~43`）。
+- **硬件边界**：RJ45 以太网口暂未启用；无专用 FPC 屏座（需通过 40-pin SPI0/QSPI0 外接屏）。
+- **应用入口**：必须在文件顶部 `#include "unirtos_app_init_registry.h"` 并用 `UNIRTOS_APP_EXPORT(prio, name, fn)` 注册入口。
+- **WLAN DNS 约束**：`qosa_wlan_set_dns_server()` 的 `count` 参数必须严格等于 `qosa_wlan_get_dns_server_max()` 返回值。
+- **BLE 服务属性约束**：`QOSA_BLE_ATTR_SERVICE` 的 `uuid` 必须填 `0x2800`（`{0x00, 0x28}`），自定义服务 UUID 放 `p_data` 且 `max_size=2`。
+
+## 快速上手与硬件资料
+- [首页与快速导航](./README.md) ｜ [常见问题 FAQ](./FAQ.md)
+- [开发板介绍](./files/开发板介绍/001-FCM665D开发板介绍.md)：硬件接口、供电、V1.2 引脚速查与硬件边界说明
+- [V1.2 原理图 PDF](./files/开发板介绍/hardware/QWIFI_EVB_KIT_V1.2_SCH_20261225.pdf) ｜ [V1.2 3D 结构图 STEP](./files/开发板介绍/hardware/QWIFI_EVB_KIT_V1.2_3D.step)
+- [开发准备](./files/快速上手/001-开发准备.md)：硬件准备与软件工具清单
+- [环境搭建](./files/快速上手/002-环境搭建.md)：工具链、Python、Git、unirtos-cli 与串口驱动安装
+- [创建第一个应用-Hello World](./files/快速上手/003-创建第一个应用-Hello%20World.md)：拉取 SDK 与创建工程
+- [编译工程](./files/快速上手/004-编译工程.md)：工程编译命令与目录结构
+- [烧录固件](./files/快速上手/005-烧录固件.md)：供电开关、安全默认分区烧录与验证
+- [日志调试](./files/快速上手/006-日志调试.md)：QCOM 串口日志与 AP 核 `ap_cmd` 路由
+- [点亮 LED](./files/应用开发指南/002-点亮LED.md)：第一个外设 Demo（含 `UNIRTOS_APP_EXPORT` 入口注册）
+
+## 高频外设与网络 API
+- [GPIO](./files/外设与驱动/001-GPIO.md) ｜ [UART](./files/外设与驱动/002-UART.md) ｜ [WLAN](./files/外设与驱动/009-WLAN.md) ｜ [BLE](./files/外设与驱动/010-BLE.md)
+- [Socket](./files/网络与通信/网络协议/001-Socket.md) ｜ [HTTP(S)](./files/网络与通信/网络协议/003-HTTP%28S%29.md) ｜ [MQTT](./files/网络与通信/网络协议/005-MQTT.md)
+- [VS Code 插件教程](./files/开发工具/001-VS%20Code插件使用教程.md) ｜ [QCOM 教程](./files/开发工具/002-QCOM使用教程.md) ｜ [unirtos-cli 教程](./files/开发工具/003-unirtos-cli使用教程.md)
+- [完整 83 篇文档索引](./files/readme.md)：系统功能、外设与驱动、网络与通信、应用开发指南、FAQ 全量目录
